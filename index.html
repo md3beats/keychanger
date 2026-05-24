@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KeyShift | Sample Transposer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07090d;
+      --panel: #10141d;
+      --panel-2: #151b26;
+      --line: #293241;
+      --line-bright: #3c4859;
+      --text: #f5f7fb;
+      --muted: #8f9aad;
+      --hot: #ff3864;
+      --cyan: #24d9d0;
+      --yellow: #f7c948;
+      --green: #66e38d;
+      --shadow: rgba(0, 0, 0, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: dark;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        linear-gradient(135deg, rgba(36, 217, 208, 0.08), transparent 32%),
+        linear-gradient(315deg, rgba(255, 56, 100, 0.11), transparent 28%),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 72px),
+        var(--bg);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0;
+    }
+
+    .topbar,
+    .transport,
+    .keys,
+    .statusbar {
+      border: 1px solid var(--line);
+      background: rgba(16, 20, 29, 0.88);
+      box-shadow: 0 18px 44px var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 76px;
+      padding: 16px 18px;
+      border-radius: 8px 8px 0 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .logo {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      flex: 0 0 auto;
+      border: 1px solid rgba(36, 217, 208, 0.58);
+      border-radius: 7px;
+      color: var(--cyan);
+      background: #071316;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 700;
+      box-shadow: inset 0 0 18px rgba(36, 217, 208, 0.18);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.65rem, 4vw, 3.25rem);
+      line-height: 0.95;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .meter {
+      display: grid;
+      grid-template-columns: repeat(12, 5px);
+      gap: 4px;
+      align-items: end;
+      height: 34px;
+      padding: 0 2px;
+    }
+
+    .meter span {
+      display: block;
+      width: 5px;
+      height: var(--h);
+      background: linear-gradient(var(--hot), var(--yellow), var(--cyan));
+      border-radius: 999px;
+      opacity: 0.85;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .deck {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(12, 15, 22, 0.9);
+      box-shadow: 0 24px 60px var(--shadow);
+      overflow: hidden;
+    }
+
+    .dropzone {
+      display: grid;
+      place-items: center;
+      min-height: 188px;
+      padding: 28px;
+      border-bottom: 1px solid var(--line);
+      background:
+        radial-gradient(circle at 20% 0%, rgba(36, 217, 208, 0.12), transparent 34%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent);
+      text-align: center;
+      transition: border-color 160ms ease, background 160ms ease;
+    }
+
+    .dropzone.is-dragging {
+      border-color: var(--cyan);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(36, 217, 208, 0.22), transparent 42%),
+        rgba(36, 217, 208, 0.08);
+    }
+
+    .dropzone input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
+
+    .upload-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      margin-top: 16px;
+      padding: 0 18px;
+      border: 1px solid rgba(36, 217, 208, 0.58);
+      border-radius: 6px;
+      color: #041516;
+      background: var(--cyan);
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .drop-title {
+      margin: 0;
+      font-size: clamp(1.15rem, 3vw, 1.65rem);
+      font-weight: 800;
+    }
+
+    .drop-copy {
+      width: min(580px, 100%);
+      margin: 8px auto 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .wave-wrap {
+      position: relative;
+      min-height: 330px;
+      padding: 20px;
+    }
+
+    .wave-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+      color: var(--muted);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.84rem;
+      text-transform: uppercase;
+    }
+
+    .wave-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .canvas-shell {
+      position: relative;
+      height: clamp(210px, 36vw, 360px);
+      border: 1px solid var(--line-bright);
+      border-radius: 7px;
+      overflow: hidden;
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        #080b11;
+      background-size: 100% 25%, 7.692% 100%;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .empty-wave {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      color: var(--muted);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .transport {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 14px;
+      align-items: center;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 8px;
+    }
+
+    .transport-buttons {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .control {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--line-bright);
+      border-radius: 6px;
+      background: #171d27;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 700;
+      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+
+    .control:hover {
+      border-color: var(--cyan);
+      transform: translateY(-1px);
+    }
+
+    .control.primary {
+      width: 76px;
+      color: #061317;
+      background: var(--cyan);
+      border-color: var(--cyan);
+      font-size: 0.86rem;
+    }
+
+    .control.export {
+      width: 132px;
+      color: #151006;
+      background: var(--yellow);
+      border-color: var(--yellow);
+      font-size: 0.78rem;
+    }
+
+    .control:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+      transform: none;
+    }
+
+    .time-readout {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      color: var(--muted);
+      font-family: "JetBrains Mono", monospace;
+      font-size: clamp(0.86rem, 2vw, 1rem);
+    }
+
+    .rate-display {
+      justify-self: end;
+      color: var(--green);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .keys {
+      align-self: start;
+      padding: 18px;
+      border-radius: 8px;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title h2 {
+      margin: 0;
+      font-size: 1rem;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    .mode-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 128px;
+      min-height: 34px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #0a0d13;
+    }
+
+    .mode-toggle button {
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .mode-toggle button.is-active {
+      color: #08100b;
+      background: var(--green);
+    }
+
+    .key-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .source-key {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding: 14px;
+      border: 1px solid rgba(36, 217, 208, 0.36);
+      border-radius: 7px;
+      background: #0a1118;
+    }
+
+    .source-key span {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .source-key strong {
+      color: var(--cyan);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1.55rem;
+      line-height: 1;
+    }
+
+    .source-key small {
+      color: var(--muted);
+      font-size: 0.76rem;
+      line-height: 1.35;
+    }
+
+    .key-button {
+      min-height: 58px;
+      border: 1px solid var(--line-bright);
+      border-radius: 6px;
+      background: linear-gradient(180deg, #1b2230, #111720);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    .key-button:hover {
+      border-color: var(--cyan);
+      transform: translateY(-1px);
+    }
+
+    .key-button.is-selected {
+      color: #050f13;
+      border-color: var(--cyan);
+      background: linear-gradient(180deg, #7afaf4, var(--cyan));
+      box-shadow: 0 0 0 2px rgba(36, 217, 208, 0.2), 0 0 28px rgba(36, 217, 208, 0.22);
+    }
+
+    .fine {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .fine-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .fine-label output {
+      color: var(--yellow);
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--hot);
+    }
+
+    .fine-scale {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      color: var(--muted);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.76rem;
+    }
+
+    .statusbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) auto auto;
+      gap: 14px;
+      align-items: center;
+      min-height: 54px;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 0 0 8px 8px;
+      color: var(--muted);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.82rem;
+    }
+
+    .status-item {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0 10px;
+      border: 1px solid var(--line-bright);
+      border-radius: 999px;
+      color: var(--text);
+      background: #0b0f16;
+    }
+
+    .status-pill.is-playing {
+      color: #04110a;
+      background: var(--green);
+      border-color: var(--green);
+    }
+
+    @media (max-width: 900px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .transport,
+      .statusbar {
+        grid-template-columns: 1fr;
+        justify-items: stretch;
+      }
+
+      .transport-buttons,
+      .time-readout,
+      .rate-display {
+        justify-content: center;
+        justify-self: center;
+      }
+
+      .statusbar {
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app {
+        width: min(100% - 20px, 1180px);
+        padding: 10px 0;
+      }
+
+      .topbar {
+        align-items: flex-start;
+      }
+
+      .meter {
+        display: none;
+      }
+
+      .dropzone,
+      .wave-wrap,
+      .keys {
+        padding: 14px;
+      }
+
+      .key-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">KS</div>
+        <div>
+          <h1>KeyShift</h1>
+          <p class="subtitle">Sample transposer / pitch deck</p>
+        </div>
+      </div>
+      <div class="meter" aria-hidden="true">
+        <span style="--h: 22px"></span><span style="--h: 30px"></span><span style="--h: 14px"></span><span style="--h: 26px"></span>
+        <span style="--h: 34px"></span><span style="--h: 18px"></span><span style="--h: 28px"></span><span style="--h: 12px"></span>
+        <span style="--h: 25px"></span><span style="--h: 32px"></span><span style="--h: 17px"></span><span style="--h: 29px"></span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="deck" aria-label="Audio file and waveform">
+        <label class="dropzone" id="dropzone">
+          <input id="file-input" type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a">
+          <span>
+            <strong class="drop-title">Drop an audio sample here</strong>
+            <span class="drop-copy">MP3, WAV, FLAC, OGG, and M4A are welcome. Click to browse, then use the waveform to jump around the sample.</span>
+            <span class="upload-button">Load Sample</span>
+          </span>
+        </label>
+
+        <div class="wave-wrap">
+          <div class="wave-header">
+            <span class="wave-title" id="wave-title">No sample loaded</span>
+            <span id="position-label">00:00.0</span>
+          </div>
+          <div class="canvas-shell">
+            <canvas id="waveform" aria-label="Clickable audio waveform"></canvas>
+            <div class="empty-wave" id="empty-wave">Waveform appears here after decoding the sample.</div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="keys" aria-label="Key selector">
+        <div class="panel-title">
+          <h2>Target Key</h2>
+          <div class="mode-toggle" aria-label="Major minor toggle">
+            <button class="is-active" id="major-button" type="button">Major</button>
+            <button id="minor-button" type="button">Minor</button>
+          </div>
+        </div>
+        <div class="source-key" aria-label="Original sample key">
+          <span>Original Key</span>
+          <strong id="original-key">Waiting</strong>
+          <small id="key-confidence">Load a sample to analyze.</small>
+        </div>
+        <div class="key-grid" id="key-grid"></div>
+        <div class="fine">
+          <label class="fine-label" for="fine-tune">
+            <span>Fine Tune</span>
+            <output id="fine-output" for="fine-tune">+0 cents</output>
+          </label>
+          <input id="fine-tune" type="range" min="-100" max="100" value="0" step="1">
+          <div class="fine-scale" aria-hidden="true">
+            <span>-100</span>
+            <span>0</span>
+            <span>+100</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="transport" aria-label="Playback controls">
+      <div class="transport-buttons">
+        <button class="control" id="skip-back" type="button" aria-label="Skip back 5 seconds" disabled>-5</button>
+        <button class="control primary" id="play-toggle" type="button" aria-label="Play" disabled>PLAY</button>
+        <button class="control" id="skip-forward" type="button" aria-label="Skip forward 5 seconds" disabled>+5</button>
+        <button class="control export" id="download-render" type="button" aria-label="Download edited WAV file" disabled>DOWNLOAD WAV</button>
+      </div>
+      <div class="time-readout">
+        <span id="current-time">00:00.0</span>
+        <span>/</span>
+        <span id="duration">00:00.0</span>
+      </div>
+      <div class="rate-display" id="rate-display">1.000x</div>
+    </section>
+
+    <footer class="statusbar" aria-live="polite">
+      <span class="status-item" id="status-file">File: none</span>
+      <span class="status-item" id="status-duration">Duration: 00:00.0</span>
+      <span class="status-pill" id="status-state">Idle</span>
+    </footer>
+  </main>
+
+  <script>
+    const keys = [
+      { name: "C", semitones: 0 },
+      { name: "C#", semitones: 1 },
+      { name: "D", semitones: 2 },
+      { name: "D#", semitones: 3 },
+      { name: "E", semitones: 4 },
+      { name: "F", semitones: 5 },
+      { name: "F#", semitones: 6 },
+      { name: "G", semitones: 7 },
+      { name: "G#", semitones: 8 },
+      { name: "A", semitones: 9 },
+      { name: "A#", semitones: 10 },
+      { name: "B", semitones: 11 }
+    ];
+
+    const state = {
+      audioContext: null,
+      buffer: null,
+      source: null,
+      fileName: "",
+      selectedKey: keys[0],
+      cents: 0,
+      mode: "Major",
+      isPlaying: false,
+      startOffset: 0,
+      startedAt: 0,
+      currentRate: 1,
+      stopToken: 0,
+      animationFrame: 0,
+      isExporting: false,
+      isAnalyzingKey: false,
+      detectedKey: null,
+      detectedRoot: 0,
+      keyConfidence: ""
+    };
+
+    const els = {
+      dropzone: document.getElementById("dropzone"),
+      fileInput: document.getElementById("file-input"),
+      keyGrid: document.getElementById("key-grid"),
+      fineTune: document.getElementById("fine-tune"),
+      fineOutput: document.getElementById("fine-output"),
+      canvas: document.getElementById("waveform"),
+      emptyWave: document.getElementById("empty-wave"),
+      waveTitle: document.getElementById("wave-title"),
+      positionLabel: document.getElementById("position-label"),
+      playToggle: document.getElementById("play-toggle"),
+      skipBack: document.getElementById("skip-back"),
+      skipForward: document.getElementById("skip-forward"),
+      downloadRender: document.getElementById("download-render"),
+      currentTime: document.getElementById("current-time"),
+      duration: document.getElementById("duration"),
+      rateDisplay: document.getElementById("rate-display"),
+      statusFile: document.getElementById("status-file"),
+      statusDuration: document.getElementById("status-duration"),
+      statusState: document.getElementById("status-state"),
+      majorButton: document.getElementById("major-button"),
+      minorButton: document.getElementById("minor-button"),
+      originalKey: document.getElementById("original-key"),
+      keyConfidence: document.getElementById("key-confidence")
+    };
+
+    const canvasContext = els.canvas.getContext("2d");
+    const waveformCache = document.createElement("canvas");
+    const waveformCacheContext = waveformCache.getContext("2d");
+
+    init();
+
+    function init() {
+      renderKeys();
+      bindEvents();
+      resizeCanvas();
+      updateRate();
+      updateUI();
+      window.addEventListener("resize", resizeCanvas);
+      requestAnimationFrame(tick);
+    }
+
+    function bindEvents() {
+      els.fileInput.addEventListener("change", () => {
+        const [file] = els.fileInput.files;
+        if (file) loadAudioFile(file);
+      });
+
+      ["dragenter", "dragover"].forEach((eventName) => {
+        els.dropzone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          els.dropzone.classList.add("is-dragging");
+        });
+      });
+
+      ["dragleave", "drop"].forEach((eventName) => {
+        els.dropzone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          els.dropzone.classList.remove("is-dragging");
+        });
+      });
+
+      els.dropzone.addEventListener("drop", (event) => {
+        const [file] = event.dataTransfer.files;
+        if (file) loadAudioFile(file);
+      });
+
+      els.playToggle.addEventListener("click", togglePlayback);
+      els.skipBack.addEventListener("click", () => seekTo(getCurrentPosition() - 5));
+      els.skipForward.addEventListener("click", () => seekTo(getCurrentPosition() + 5));
+      els.downloadRender.addEventListener("click", downloadEditedFile);
+      els.canvas.addEventListener("click", seekFromCanvas);
+
+      els.fineTune.addEventListener("input", () => {
+        state.cents = Number(els.fineTune.value);
+        updateRate();
+        updateUI();
+      });
+
+      els.majorButton.addEventListener("click", () => setMode("Major"));
+      els.minorButton.addEventListener("click", () => setMode("Minor"));
+    }
+
+    function renderKeys() {
+      els.keyGrid.innerHTML = keys.map((key) => (
+        `<button class="key-button${key.name === state.selectedKey.name ? " is-selected" : ""}" type="button" data-key="${key.name}">${key.name}</button>`
+      )).join("");
+
+      els.keyGrid.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", async () => {
+          state.selectedKey = keys.find((key) => key.name === button.dataset.key);
+          updateRate();
+          if (state.buffer && !state.isPlaying) {
+            await ensureAudioContext();
+            startPlayback(getCurrentPosition());
+          }
+          renderKeys();
+          updateUI();
+        });
+      });
+    }
+
+    async function loadAudioFile(file) {
+      setStatus("Decoding", false);
+      await ensureAudioContext();
+      stopPlayback({ keepOffset: false });
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const audioBuffer = await state.audioContext.decodeAudioData(arrayBuffer);
+        state.buffer = audioBuffer;
+        state.fileName = file.name;
+        state.startOffset = 0;
+        state.detectedKey = null;
+        state.detectedRoot = 0;
+        state.keyConfidence = "Analyzing harmonic profile...";
+        state.isAnalyzingKey = true;
+        els.emptyWave.style.display = "none";
+        resizeCanvas();
+        updateUI();
+        setStatus("Loaded", false);
+        analyzeOriginalKey();
+      } catch (error) {
+        console.error(error);
+        state.buffer = null;
+        state.fileName = "";
+        state.detectedKey = null;
+        state.detectedRoot = 0;
+        state.keyConfidence = "Load a sample to analyze.";
+        state.isAnalyzingKey = false;
+        els.emptyWave.style.display = "grid";
+        updateUI();
+        setStatus("Could not decode file", false);
+      }
+    }
+
+    async function ensureAudioContext() {
+      if (!state.audioContext) {
+        state.audioContext = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
+      }
+      if (state.audioContext.state === "suspended") {
+        await state.audioContext.resume();
+      }
+    }
+
+    async function togglePlayback() {
+      if (!state.buffer) return;
+      if (state.isPlaying) {
+        pausePlayback();
+      } else {
+        await ensureAudioContext();
+        startPlayback(state.startOffset);
+      }
+    }
+
+    function startPlayback(offset) {
+      stopPlayback({ keepOffset: true });
+      const startAt = offset >= state.buffer.duration ? 0 : offset;
+      const source = state.audioContext.createBufferSource();
+      source.buffer = state.buffer;
+      source.playbackRate.value = state.currentRate;
+      source.connect(state.audioContext.destination);
+
+      const token = ++state.stopToken;
+      state.source = source;
+      state.startedAt = state.audioContext.currentTime;
+      state.startOffset = clamp(startAt, 0, state.buffer.duration);
+      state.isPlaying = true;
+
+      source.onended = () => {
+        if (token !== state.stopToken) return;
+        state.isPlaying = false;
+        state.source = null;
+        state.startOffset = state.buffer.duration;
+        updateUI();
+      };
+
+      source.start(0, state.startOffset);
+      updateUI();
+    }
+
+    function pausePlayback() {
+      state.startOffset = getCurrentPosition();
+      stopPlayback({ keepOffset: true });
+      updateUI();
+    }
+
+    function stopPlayback({ keepOffset }) {
+      if (!keepOffset) state.startOffset = 0;
+      state.isPlaying = false;
+      ++state.stopToken;
+      if (state.source) {
+        state.source.onended = null;
+        try {
+          state.source.stop();
+        } catch (error) {
+          // Source may already have ended.
+        }
+      }
+      state.source = null;
+    }
+
+    function seekTo(seconds) {
+      if (!state.buffer) return;
+      const nextOffset = clamp(seconds, 0, state.buffer.duration);
+      if (state.isPlaying) {
+        startPlayback(nextOffset);
+      } else {
+        state.startOffset = nextOffset;
+      }
+      updateUI();
+    }
+
+    function seekFromCanvas(event) {
+      if (!state.buffer) return;
+      const rect = els.canvas.getBoundingClientRect();
+      const ratio = clamp((event.clientX - rect.left) / rect.width, 0, 1);
+      seekTo(ratio * state.buffer.duration);
+    }
+
+    function updateRate() {
+      const semitoneShift = getTargetSemitoneShift();
+      const rate = Math.pow(2, ((semitoneShift * 100) + state.cents) / 1200);
+      if (state.isPlaying && state.audioContext) {
+        state.startOffset = getCurrentPosition();
+        state.startedAt = state.audioContext.currentTime;
+        state.source.playbackRate.setValueAtTime(rate, state.audioContext.currentTime);
+      }
+      state.currentRate = rate;
+    }
+
+    function getTargetSemitoneShift() {
+      let shift = state.selectedKey.semitones - state.detectedRoot;
+      if (shift > 6) shift -= 12;
+      if (shift < -6) shift += 12;
+      return shift;
+    }
+
+    async function analyzeOriginalKey() {
+      const bufferForAnalysis = state.buffer;
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      if (bufferForAnalysis !== state.buffer) return;
+
+      try {
+        const result = estimateKey(bufferForAnalysis);
+        if (bufferForAnalysis !== state.buffer) return;
+        state.detectedKey = result.label;
+        state.detectedRoot = result.root;
+        state.keyConfidence = `${result.confidence} confidence - analyzed ${result.frames} tonal frames`;
+        updateRate();
+      } catch (error) {
+        console.error(error);
+        if (bufferForAnalysis !== state.buffer) return;
+        state.detectedKey = "Unknown";
+        state.detectedRoot = 0;
+        state.keyConfidence = "Could not find enough tonal material.";
+      } finally {
+        if (bufferForAnalysis === state.buffer) {
+          state.isAnalyzingKey = false;
+          updateUI();
+        }
+      }
+    }
+
+    function estimateKey(audioBuffer) {
+      const sampleRate = audioBuffer.sampleRate;
+      const data = audioBuffer.getChannelData(0);
+      const frameSize = 4096;
+      const framesToCheck = 72;
+      const step = Math.max(frameSize, Math.floor((data.length - frameSize) / framesToCheck));
+      const chroma = new Array(12).fill(0);
+      let tonalFrames = 0;
+
+      for (let start = 0; start + frameSize < data.length; start += step) {
+        let rms = 0;
+        for (let index = 0; index < frameSize; index += 1) {
+          const sample = data[start + index];
+          rms += sample * sample;
+        }
+        rms = Math.sqrt(rms / frameSize);
+        if (rms < 0.012) continue;
+
+        const frameChroma = getFrameChroma(data, start, frameSize, sampleRate);
+        const frameEnergy = frameChroma.reduce((total, value) => total + value, 0);
+        if (frameEnergy <= 0) continue;
+
+        for (let index = 0; index < 12; index += 1) {
+          chroma[index] += frameChroma[index] / frameEnergy;
+        }
+        tonalFrames += 1;
+      }
+
+      if (tonalFrames < 3) {
+        throw new Error("Not enough tonal frames for key analysis.");
+      }
+
+      const scores = scoreKeys(chroma);
+      const best = scores[0];
+      const runnerUp = scores[1];
+      const gap = Math.max(0, best.score - runnerUp.score);
+      const confidence = gap > 0.14 ? "High" : gap > 0.07 ? "Medium" : "Low";
+
+      return {
+        label: `${keys[best.root].name} ${best.mode}`,
+        root: best.root,
+        confidence,
+        frames: tonalFrames
+      };
+    }
+
+    function getFrameChroma(data, start, frameSize, sampleRate) {
+      const chroma = new Array(12).fill(0);
+
+      for (let midi = 36; midi <= 84; midi += 1) {
+        const frequency = 440 * Math.pow(2, (midi - 69) / 12);
+        const magnitude = getGoertzelMagnitude(data, start, frameSize, sampleRate, frequency);
+        chroma[midi % 12] += magnitude * magnitude;
+      }
+
+      return chroma;
+    }
+
+    function getGoertzelMagnitude(data, start, frameSize, sampleRate, frequency) {
+      const normalized = frequency / sampleRate;
+      const coefficient = 2 * Math.cos(2 * Math.PI * normalized);
+      let previous = 0;
+      let previous2 = 0;
+
+      for (let index = 0; index < frameSize; index += 1) {
+        const windowValue = 0.5 - 0.5 * Math.cos((2 * Math.PI * index) / (frameSize - 1));
+        const current = data[start + index] * windowValue + coefficient * previous - previous2;
+        previous2 = previous;
+        previous = current;
+      }
+
+      return Math.sqrt((previous2 * previous2) + (previous * previous) - (coefficient * previous * previous2));
+    }
+
+    function scoreKeys(chroma) {
+      const majorProfile = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
+      const minorProfile = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+      const normalizedChroma = normalizeVector(chroma);
+      const scores = [];
+
+      for (let root = 0; root < 12; root += 1) {
+        scores.push({ root, mode: "Major", score: dot(normalizedChroma, rotateProfile(majorProfile, root)) });
+        scores.push({ root, mode: "Minor", score: dot(normalizedChroma, rotateProfile(minorProfile, root)) });
+      }
+
+      return scores.sort((a, b) => b.score - a.score);
+    }
+
+    function rotateProfile(profile, root) {
+      const rotated = new Array(12);
+      for (let index = 0; index < 12; index += 1) {
+        rotated[(index + root) % 12] = profile[index];
+      }
+      return normalizeVector(rotated);
+    }
+
+    function normalizeVector(values) {
+      const mean = values.reduce((total, value) => total + value, 0) / values.length;
+      const centered = values.map((value) => value - mean);
+      const length = Math.sqrt(centered.reduce((total, value) => total + value * value, 0)) || 1;
+      return centered.map((value) => value / length);
+    }
+
+    function dot(left, right) {
+      return left.reduce((total, value, index) => total + value * right[index], 0);
+    }
+
+    async function downloadEditedFile() {
+      if (!state.buffer || state.isExporting) return;
+      state.isExporting = true;
+      updateUI();
+
+      try {
+        const renderedBuffer = await renderEditedBuffer();
+        const wavBlob = encodeWav(renderedBuffer);
+        const url = URL.createObjectURL(wavBlob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = buildDownloadName();
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      } catch (error) {
+        console.error(error);
+        setStatus("Export failed", false);
+      } finally {
+        state.isExporting = false;
+        updateUI();
+      }
+    }
+
+    async function renderEditedBuffer() {
+      const OfflineContext = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!OfflineContext) {
+        throw new Error("Offline audio rendering is not supported in this browser.");
+      }
+
+      const channels = state.buffer.numberOfChannels;
+      const sampleRate = state.buffer.sampleRate;
+      const renderLength = Math.max(1, Math.ceil(state.buffer.length / state.currentRate));
+      const offlineContext = new OfflineContext(channels, renderLength, sampleRate);
+      const source = offlineContext.createBufferSource();
+      source.buffer = state.buffer;
+      source.playbackRate.value = state.currentRate;
+      source.connect(offlineContext.destination);
+      source.start(0);
+      return offlineContext.startRendering();
+    }
+
+    function encodeWav(audioBuffer) {
+      const channels = audioBuffer.numberOfChannels;
+      const sampleRate = audioBuffer.sampleRate;
+      const bytesPerSample = 2;
+      const blockAlign = channels * bytesPerSample;
+      const dataLength = audioBuffer.length * blockAlign;
+      const arrayBuffer = new ArrayBuffer(44 + dataLength);
+      const view = new DataView(arrayBuffer);
+      const channelData = Array.from({ length: channels }, (_, index) => audioBuffer.getChannelData(index));
+      let offset = 0;
+
+      writeString(view, offset, "RIFF");
+      offset += 4;
+      view.setUint32(offset, 36 + dataLength, true);
+      offset += 4;
+      writeString(view, offset, "WAVE");
+      offset += 4;
+      writeString(view, offset, "fmt ");
+      offset += 4;
+      view.setUint32(offset, 16, true);
+      offset += 4;
+      view.setUint16(offset, 1, true);
+      offset += 2;
+      view.setUint16(offset, channels, true);
+      offset += 2;
+      view.setUint32(offset, sampleRate, true);
+      offset += 4;
+      view.setUint32(offset, sampleRate * blockAlign, true);
+      offset += 4;
+      view.setUint16(offset, blockAlign, true);
+      offset += 2;
+      view.setUint16(offset, bytesPerSample * 8, true);
+      offset += 2;
+      writeString(view, offset, "data");
+      offset += 4;
+      view.setUint32(offset, dataLength, true);
+      offset += 4;
+
+      for (let sampleIndex = 0; sampleIndex < audioBuffer.length; sampleIndex += 1) {
+        for (let channelIndex = 0; channelIndex < channels; channelIndex += 1) {
+          const sample = clamp(channelData[channelIndex][sampleIndex], -1, 1);
+          view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+          offset += bytesPerSample;
+        }
+      }
+
+      return new Blob([arrayBuffer], { type: "audio/wav" });
+    }
+
+    function writeString(view, offset, text) {
+      for (let index = 0; index < text.length; index += 1) {
+        view.setUint8(offset + index, text.charCodeAt(index));
+      }
+    }
+
+    function buildDownloadName() {
+      const baseName = (state.fileName || "sample").replace(/\.[^/.]+$/, "");
+      const cleanBase = baseName.replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "") || "sample";
+      const cents = state.cents === 0 ? "0c" : `${state.cents > 0 ? "plus" : "minus"}${Math.abs(state.cents)}c`;
+      return `${cleanBase}-keyshift-${state.selectedKey.name.replace("#", "sharp")}-${state.mode.toLowerCase()}-${cents}.wav`;
+    }
+
+    function getCurrentPosition() {
+      if (!state.buffer) return 0;
+      if (!state.isPlaying || !state.audioContext) return clamp(state.startOffset, 0, state.buffer.duration);
+      const elapsed = (state.audioContext.currentTime - state.startedAt) * state.currentRate;
+      return clamp(state.startOffset + elapsed, 0, state.buffer.duration);
+    }
+
+    function resizeCanvas() {
+      const rect = els.canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      els.canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+      els.canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+      renderWaveformCache();
+      drawWaveform();
+    }
+
+    function renderWaveformCache() {
+      const width = els.canvas.width;
+      const height = els.canvas.height;
+      waveformCache.width = width;
+      waveformCache.height = height;
+      waveformCacheContext.clearRect(0, 0, width, height);
+      waveformCacheContext.fillStyle = "#080b11";
+      waveformCacheContext.fillRect(0, 0, width, height);
+
+      if (!state.buffer) {
+        return;
+      }
+
+      const channelData = state.buffer.getChannelData(0);
+      const samplesPerPixel = Math.max(1, Math.floor(channelData.length / width));
+      const center = height / 2;
+
+      waveformCacheContext.lineWidth = Math.max(1, window.devicePixelRatio || 1);
+      waveformCacheContext.strokeStyle = "rgba(36, 217, 208, 0.92)";
+      waveformCacheContext.beginPath();
+
+      for (let x = 0; x < width; x += 1) {
+        const start = x * samplesPerPixel;
+        let min = 1;
+        let max = -1;
+
+        for (let i = 0; i < samplesPerPixel; i += 1) {
+          const sample = channelData[start + i] || 0;
+          if (sample < min) min = sample;
+          if (sample > max) max = sample;
+        }
+
+        const top = center + min * center * 0.86;
+        const bottom = center + max * center * 0.86;
+        waveformCacheContext.moveTo(x, top);
+        waveformCacheContext.lineTo(x, bottom);
+      }
+
+      waveformCacheContext.stroke();
+    }
+
+    function drawWaveform() {
+      const width = els.canvas.width;
+      const height = els.canvas.height;
+      canvasContext.clearRect(0, 0, width, height);
+      canvasContext.drawImage(waveformCache, 0, 0);
+
+      if (!state.buffer) {
+        drawPlayhead(0);
+        return;
+      }
+
+      drawPlayhead(getCurrentPosition() / state.buffer.duration);
+    }
+
+    function drawPlayhead(progress) {
+      const width = els.canvas.width;
+      const height = els.canvas.height;
+      const x = clamp(progress, 0, 1) * width;
+
+      canvasContext.fillStyle = "rgba(255, 56, 100, 0.18)";
+      canvasContext.fillRect(0, 0, x, height);
+      canvasContext.strokeStyle = "#ff3864";
+      canvasContext.lineWidth = Math.max(2, (window.devicePixelRatio || 1) * 2);
+      canvasContext.beginPath();
+      canvasContext.moveTo(x, 0);
+      canvasContext.lineTo(x, height);
+      canvasContext.stroke();
+    }
+
+    function tick() {
+      drawWaveform();
+      updateUI();
+      state.animationFrame = requestAnimationFrame(tick);
+    }
+
+    function updateUI() {
+      const hasBuffer = Boolean(state.buffer);
+      const current = getCurrentPosition();
+      const duration = state.buffer ? state.buffer.duration : 0;
+      const finePrefix = state.cents > 0 ? "+" : "";
+
+      els.playToggle.disabled = !hasBuffer;
+      els.skipBack.disabled = !hasBuffer;
+      els.skipForward.disabled = !hasBuffer;
+      els.downloadRender.disabled = !hasBuffer || state.isExporting;
+      els.playToggle.textContent = state.isPlaying ? "PAUSE" : "PLAY";
+      els.playToggle.setAttribute("aria-label", state.isPlaying ? "Pause" : "Play");
+      els.downloadRender.textContent = state.isExporting ? "EXPORTING..." : "DOWNLOAD WAV";
+      els.currentTime.textContent = formatTime(current);
+      els.positionLabel.textContent = formatTime(current);
+      els.duration.textContent = formatTime(duration);
+      els.rateDisplay.textContent = `${state.currentRate.toFixed(3)}x`;
+      els.fineOutput.textContent = `${finePrefix}${state.cents} cents`;
+      els.waveTitle.textContent = hasBuffer ? `${state.fileName} - ${state.selectedKey.name} ${state.mode}` : "No sample loaded";
+      els.originalKey.textContent = getOriginalKeyLabel(hasBuffer);
+      els.keyConfidence.textContent = getOriginalKeyDetail(hasBuffer);
+      els.statusFile.textContent = `File: ${state.fileName || "none"}`;
+      els.statusDuration.textContent = `Duration: ${formatTime(duration)}`;
+      els.statusState.textContent = getPlaybackLabel(hasBuffer, current, duration);
+      els.statusState.classList.toggle("is-playing", state.isPlaying);
+    }
+
+    function getPlaybackLabel(hasBuffer, current, duration) {
+      if (state.isExporting) return "Exporting";
+      if (state.isAnalyzingKey) return "Analyzing key";
+      if (state.isPlaying) return "Playing";
+      if (!hasBuffer) return "Idle";
+      if (current > 0 && current < duration) return "Paused";
+      return "Ready";
+    }
+
+    function getOriginalKeyLabel(hasBuffer) {
+      if (!hasBuffer) return "Waiting";
+      if (state.isAnalyzingKey) return "Analyzing";
+      return state.detectedKey || "Unknown";
+    }
+
+    function getOriginalKeyDetail(hasBuffer) {
+      if (!hasBuffer) return "Load a sample to analyze.";
+      return state.keyConfidence || "Key estimate appears here after analysis.";
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      els.majorButton.classList.toggle("is-active", mode === "Major");
+      els.minorButton.classList.toggle("is-active", mode === "Minor");
+      updateUI();
+    }
+
+    function setStatus(text, isPlaying) {
+      els.statusState.textContent = text;
+      els.statusState.classList.toggle("is-playing", isPlaying);
+    }
+
+    function formatTime(seconds) {
+      const safeSeconds = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+      const minutes = Math.floor(safeSeconds / 60);
+      const wholeSeconds = Math.floor(safeSeconds % 60);
+      const tenths = Math.floor((safeSeconds % 1) * 10);
+      return `${String(minutes).padStart(2, "0")}:${String(wholeSeconds).padStart(2, "0")}.${tenths}`;
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+  </script>
+</body>
+</html>
